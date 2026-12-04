@@ -3,6 +3,8 @@
 import { useState } from "react";
 import { pointsFor, scoreline } from "../src/scoring";
 
+import { replayFrames } from "../src/replay";
+
 const fixtures = [
   {
     home: "Harbour City",
@@ -29,16 +31,24 @@ export default function Matchday() {
   const [picks, setPicks] = useState(() => fixtures.map(() => scoreline(0, 0)));
   const [step, setStep] = useState(0);
   const reveal = step > 0;
-  const settled = fixtures.slice(0, step);
-  const yours = settled.reduce(
-    (total, match, i) => total + pointsFor(picks[i], match.final),
-    0,
+  const frames = replayFrames(
+    fixtures.map((fixture) => fixture.final),
+    picks,
+    rival,
   );
-  const opponent = settled.reduce(
-    (total, match, i) => total + pointsFor(rival[i], match.final),
-    0,
-  );
-  const current = settled.at(-1);
+  const frame = frames[step - 1];
+  const current = fixtures[step - 1];
+  const leadingName = frame?.leader === "you" ? "You" : "Jules";
+  const commentary =
+    frame?.change === "overtook"
+      ? `${leadingName} ${frame.leader === "you" ? "take" : "takes"} the lead.`
+      : frame?.change === "equalized"
+        ? "Back level."
+        : frame?.leader === "level"
+          ? "Still level."
+          : frame?.leader === "you"
+            ? "You lead."
+            : "Jules leads.";
 
   function adjust(index: number, side: "home" | "away", delta: number) {
     setPicks((previous) =>
@@ -70,21 +80,23 @@ export default function Matchday() {
       <section aria-label="Matchday">
         <div className="section-title">
           <h2>{reveal ? "Matchday Replay" : "Your scorecard"}</h2>
-          <span>{reveal ? `${step} / 3 FINAL` : "3 EXACT · 1 OUTCOME"}</span>
+          <span>
+            {reveal
+              ? `${step} / ${fixtures.length} FINAL`
+              : "3 EXACT · 1 OUTCOME"}
+          </span>
         </div>
-        {reveal && (
+        {frame && current && (
           <div className="table" role="status">
             <strong>
-              You {yours} — {opponent} Jules
+              You {frame.total.you} — {frame.total.rival} Jules
             </strong>
             <span>
               {current?.home} {current?.final.home}–{current?.final.away}{" "}
-              {current?.away}.{" "}
-              {yours === opponent
-                ? "Level on points."
-                : yours > opponent
-                  ? "You lead."
-                  : "Jules leads."}
+              {current?.away}. {commentary}
+            </span>
+            <span className="points-strip">
+              This match · You +{frame.earned.you} · Jules +{frame.earned.rival}
             </span>
           </div>
         )}

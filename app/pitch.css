@@ -150,3 +150,10 @@ button:focus-visible {
 footer {
   padding: 24px 0;
 }
+
+.points-strip {
+  color: #e9ff79;
+  font:
+    700 0.8rem/1.5 ui-monospace,
+    monospace;
+}
