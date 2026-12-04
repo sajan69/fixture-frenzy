@@ -1,0 +1,152 @@
+:root {
+  color-scheme: dark;
+  font-family: system-ui, sans-serif;
+  background: #101914;
+  color: #f2f1de;
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+}
+main {
+  max-width: 850px;
+  margin: auto;
+  padding: 0 clamp(16px, 5vw, 48px);
+}
+header,
+footer,
+.section-title,
+.match-no {
+  font:
+    700 0.75rem/1.4 ui-monospace,
+    monospace;
+  letter-spacing: 0.1em;
+}
+header,
+.section-title {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+header {
+  padding: 20px 0;
+  border-bottom: 1px solid #748270;
+}
+header span,
+footer,
+.section-title span,
+small {
+  color: #bec8b0;
+}
+.hero {
+  padding: clamp(24px, 7vw, 56px) 0;
+  border-bottom: 1px solid #748270;
+}
+.hero p {
+  max-width: 38ch;
+}
+.hero p:first-child {
+  font:
+    700 0.78rem ui-monospace,
+    monospace;
+  letter-spacing: 0.15em;
+  color: #e9ff79;
+}
+h1 {
+  font-size: clamp(4rem, 16vw, 9rem);
+  line-height: 0.78;
+  letter-spacing: -0.09em;
+  margin: 24px 0;
+}
+h1 em {
+  color: #e9ff79;
+}
+h2 {
+  font:
+    800 clamp(1rem, 4vw, 1.8rem) system-ui,
+    sans-serif;
+  letter-spacing: -0.035em;
+}
+article,
+.table {
+  padding: 12px;
+  border: 1px solid #566550;
+  margin-bottom: 8px;
+  background: #17231b;
+}
+.teams {
+  display: grid;
+  gap: 6px;
+  margin: 6px 0;
+}
+.team {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+}
+.team strong {
+  flex: 1;
+}
+.crest {
+  padding: 6px;
+  border-radius: 3px 3px 8px 8px;
+  font:
+    800 0.8rem ui-monospace,
+    monospace;
+  background: #e9ff79;
+  color: #101914;
+}
+.crest-1 {
+  background: #ffbb9c;
+}
+.counter,
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.digit {
+  font:
+    800 1.25rem ui-monospace,
+    monospace;
+  min-width: 2ch;
+  text-align: center;
+}
+button {
+  font: inherit;
+  cursor: pointer;
+  min-height: 44px;
+  min-width: 44px;
+  background: #26362b;
+  color: inherit;
+  border: 1px solid #748270;
+  padding: 0 10px;
+}
+button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+button:focus-visible {
+  outline: 3px solid #ffbb9c;
+  outline-offset: 3px;
+}
+.primary {
+  background: #e9ff79;
+  color: #101914;
+  font-weight: 800;
+}
+.table {
+  display: grid;
+  gap: 4px;
+  border-left: 4px solid #e9ff79;
+}
+.table strong {
+  font-size: 1.4rem;
+}
+footer {
+  padding: 24px 0;
+}

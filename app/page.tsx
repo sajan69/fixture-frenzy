@@ -1,0 +1,167 @@
+"use client";
+
+import { useState } from "react";
+import { pointsFor, scoreline } from "../src/scoring";
+
+const fixtures = [
+  {
+    home: "Harbour City",
+    away: "Northbank",
+    short: ["HC", "NB"],
+    final: scoreline(2, 1),
+  },
+  {
+    home: "East Vale",
+    away: "West Pier",
+    short: ["EV", "WP"],
+    final: scoreline(0, 0),
+  },
+  {
+    home: "Redcliff",
+    away: "South Union",
+    short: ["RC", "SU"],
+    final: scoreline(1, 3),
+  },
+];
+const rival = [scoreline(1, 0), scoreline(1, 1), scoreline(1, 0)];
+
+export default function Matchday() {
+  const [picks, setPicks] = useState(() => fixtures.map(() => scoreline(0, 0)));
+  const [step, setStep] = useState(0);
+  const reveal = step > 0;
+  const settled = fixtures.slice(0, step);
+  const yours = settled.reduce(
+    (total, match, i) => total + pointsFor(picks[i], match.final),
+    0,
+  );
+  const opponent = settled.reduce(
+    (total, match, i) => total + pointsFor(rival[i], match.final),
+    0,
+  );
+  const current = settled.at(-1);
+
+  function adjust(index: number, side: "home" | "away", delta: number) {
+    setPicks((previous) =>
+      previous.map((pick, i) =>
+        i === index
+          ? { ...pick, [side]: Math.max(0, Math.min(99, pick[side] + delta)) }
+          : pick,
+      ),
+    );
+  }
+
+  return (
+    <main>
+      <header>
+        <strong>FIXTURE FRENZY</strong>
+        <span>DEMO ROUND · 01</span>
+      </header>
+      <section className="hero">
+        <p>THE WEEKEND PREDICTION CLUB</p>
+        <h1>
+          Call the
+          <br /> <em>score.</em>
+        </h1>
+        <p>
+          Three matches. One table. Make your picks, then see how the weekend
+          plays out.
+        </p>
+      </section>
+      <section aria-label="Matchday">
+        <div className="section-title">
+          <h2>{reveal ? "Matchday Replay" : "Your scorecard"}</h2>
+          <span>{reveal ? `${step} / 3 FINAL` : "3 EXACT · 1 OUTCOME"}</span>
+        </div>
+        {reveal && (
+          <div className="table" role="status">
+            <strong>
+              You {yours} — {opponent} Jules
+            </strong>
+            <span>
+              {current?.home} {current?.final.home}–{current?.final.away}{" "}
+              {current?.away}.{" "}
+              {yours === opponent
+                ? "Level on points."
+                : yours > opponent
+                  ? "You lead."
+                  : "Jules leads."}
+            </span>
+          </div>
+        )}
+        {fixtures.map((match, index) => (
+          <article key={match.home}>
+            <span className="match-no">0{index + 1}</span>
+            <div className="teams">
+              {(["home", "away"] as const).map((side, j) => (
+                <div className="team" key={side}>
+                  <span className={`crest crest-${j}`} aria-hidden>
+                    {match.short[j]}
+                  </span>
+                  <strong>{match[side]}</strong>
+                  {reveal ? (
+                    <span className="digit">
+                      {index < step ? match.final[side] : "–"}
+                    </span>
+                  ) : (
+                    <div className="counter">
+                      <button
+                        type="button"
+                        aria-label={`Decrease ${match[side]} prediction`}
+                        onClick={() => adjust(index, side, -1)}
+                        disabled={picks[index][side] === 0}
+                      >
+                        −
+                      </button>
+                      <output
+                        className="digit"
+                        aria-label={`${match[side]} prediction`}
+                      >
+                        {picks[index][side]}
+                      </output>
+                      <button
+                        type="button"
+                        aria-label={`Increase ${match[side]} prediction`}
+                        onClick={() => adjust(index, side, 1)}
+                        disabled={picks[index][side] === 99}
+                      >
+                        +
+                      </button>
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+            {reveal && (
+              <small>
+                Your pick: {picks[index].home}–{picks[index].away}
+                {index < step
+                  ? ` · +${pointsFor(picks[index], match.final)} pts`
+                  : ""}
+              </small>
+            )}
+          </article>
+        ))}
+        <div className="actions">
+          <button
+            type="button"
+            className="primary"
+            onClick={() => setStep(step === fixtures.length ? 0 : step + 1)}
+          >
+            {!reveal
+              ? "Lock picks & start replay"
+              : step === fixtures.length
+                ? "Back to picks"
+                : "Reveal next result"}{" "}
+            <span aria-hidden>↗</span>
+          </button>
+          {reveal && step > 1 && (
+            <button type="button" onClick={() => setStep(step - 1)}>
+              Previous result
+            </button>
+          )}
+        </div>
+      </section>
+      <footer>FICTIONAL FIXTURES · SINGLE-PLAYER DEMO</footer>
+    </main>
+  );
+}
