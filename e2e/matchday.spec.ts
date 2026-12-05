@@ -1,0 +1,40 @@
+import { expect, test } from "@playwright/test";
+
+test("make a pick, overtake Jules, rewind and return to the scorecard", async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  await page.goto("/");
+  await expect(
+    page.getByRole("heading", { name: "Your scorecard" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Decrease East Vale prediction" }),
+  ).toBeDisabled();
+  await page
+    .getByRole("button", { name: "Increase South Union prediction" })
+    .click();
+  await page.getByRole("button", { name: "Lock picks & start replay" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Matchday Replay" }),
+  ).toBeVisible();
+  const scoreboard = page.getByRole("status");
+  await expect(scoreboard).toContainText("You 0 — 1 Jules");
+  await page.getByRole("button", { name: "Reveal next result" }).click();
+  await expect(scoreboard).toContainText("You 3 — 2 Jules");
+  await expect(scoreboard).toContainText("You take the lead.");
+  await page.getByRole("button", { name: "Previous result" }).click();
+  await expect(scoreboard).toContainText("You 0 — 1 Jules");
+  await page.getByRole("button", { name: "Reveal next result" }).click();
+  await page.getByRole("button", { name: "Reveal next result" }).click();
+  await expect(scoreboard).toContainText("You 4 — 2 Jules");
+  await page.getByRole("button", { name: "Back to picks" }).click();
+  await expect(
+    page.getByLabel("South Union prediction", { exact: true }),
+  ).toHaveText("1");
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth),
+  ).toBeLessThanOrEqual(page.viewportSize()!.width);
+  expect(errors).toEqual([]);
+});
