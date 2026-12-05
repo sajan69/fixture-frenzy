@@ -6,6 +6,10 @@ test("make a pick, overtake Jules, rewind and return to the scorecard", async ({
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
   await page.goto("/");
+  await page.screenshot({
+    path: test.info().outputPath("scorecard.png"),
+    fullPage: true,
+  });
   await expect(
     page.getByRole("heading", { name: "Your scorecard" }),
   ).toBeVisible();
@@ -24,6 +28,10 @@ test("make a pick, overtake Jules, rewind and return to the scorecard", async ({
   await page.getByRole("button", { name: "Reveal next result" }).click();
   await expect(scoreboard).toContainText("You 3 — 2 Jules");
   await expect(scoreboard).toContainText("You take the lead.");
+  await page.screenshot({
+    path: test.info().outputPath("replay.png"),
+    fullPage: true,
+  });
   await page.getByRole("button", { name: "Previous result" }).click();
   await expect(scoreboard).toContainText("You 0 — 1 Jules");
   await page.getByRole("button", { name: "Reveal next result" }).click();
