@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { pointsFor, scoreline } from "../src/scoring";
 
 import { replayFrames } from "../src/replay";
@@ -31,6 +31,20 @@ export default function Matchday() {
   const [picks, setPicks] = useState(() => fixtures.map(() => scoreline(0, 0)));
   const [step, setStep] = useState(0);
   const reveal = step > 0;
+  const heading = useRef<HTMLHeadingElement>(null);
+  const focusHeading = useRef(false);
+
+  useEffect(() => {
+    if (focusHeading.current) {
+      focusHeading.current = false;
+      heading.current?.focus();
+    }
+  }, [reveal]);
+
+  function changeMode(next: number) {
+    focusHeading.current = true;
+    setStep(next);
+  }
   const frames = replayFrames(
     fixtures.map((fixture) => fixture.final),
     picks,
@@ -79,7 +93,9 @@ export default function Matchday() {
       </section>
       <section aria-label="Matchday">
         <div className="section-title">
-          <h2>{reveal ? "Matchday Replay" : "Your scorecard"}</h2>
+          <h2 ref={heading} tabIndex={-1}>
+            {reveal ? "Matchday Replay" : "Your scorecard"}
+          </h2>
           <span>
             {reveal
               ? `${step} / ${fixtures.length} FINAL`
@@ -98,6 +114,32 @@ export default function Matchday() {
             <span className="points-strip">
               This match · You +{frame.earned.you} · Jules +{frame.earned.rival}
             </span>
+          </div>
+        )}
+        {reveal && (
+          <div
+            className="actions replay-actions"
+            role="group"
+            aria-label="Replay controls"
+          >
+            <button
+              type="button"
+              className="primary"
+              onClick={() =>
+                step === fixtures.length ? changeMode(0) : setStep(step + 1)
+              }
+            >
+              {step === fixtures.length ? "Back to picks" : "Next result"}
+            </button>
+            <button
+              type="button"
+              aria-disabled={step === 1}
+              onClick={() => {
+                if (step > 1) setStep(step - 1);
+              }}
+            >
+              Previous result
+            </button>
           </div>
         )}
         {fixtures.map((match, index) => (
@@ -153,25 +195,17 @@ export default function Matchday() {
             )}
           </article>
         ))}
-        <div className="actions">
-          <button
-            type="button"
-            className="primary"
-            onClick={() => setStep(step === fixtures.length ? 0 : step + 1)}
-          >
-            {!reveal
-              ? "Lock picks & start replay"
-              : step === fixtures.length
-                ? "Back to picks"
-                : "Reveal next result"}{" "}
-            <span aria-hidden>↗</span>
-          </button>
-          {reveal && step > 1 && (
-            <button type="button" onClick={() => setStep(step - 1)}>
-              Previous result
+        {!reveal && (
+          <div className="actions">
+            <button
+              type="button"
+              className="primary"
+              onClick={() => changeMode(1)}
+            >
+              Lock picks &amp; start replay <span aria-hidden>↗</span>
             </button>
-          )}
-        </div>
+          </div>
+        )}
       </section>
       <footer>FICTIONAL FIXTURES · SINGLE-PLAYER DEMO</footer>
     </main>

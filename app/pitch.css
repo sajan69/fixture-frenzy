@@ -126,11 +126,13 @@ button {
   border: 1px solid #748270;
   padding: 0 10px;
 }
-button:disabled {
+button:disabled,
+button[aria-disabled="true"] {
   opacity: 0.45;
   cursor: default;
 }
-button:focus-visible {
+button:focus-visible,
+h2:focus-visible {
   outline: 3px solid #ffbb9c;
   outline-offset: 3px;
 }
@@ -156,4 +158,9 @@ footer {
   font:
     700 0.8rem/1.5 ui-monospace,
     monospace;
+}
+
+.replay-actions {
+  margin: 0 0 12px;
+  flex-wrap: wrap;
 }

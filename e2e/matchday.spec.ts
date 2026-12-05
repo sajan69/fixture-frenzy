@@ -19,14 +19,28 @@ test("make a pick, overtake Jules, rewind and return to the scorecard", async ({
   await page
     .getByRole("button", { name: "Increase South Union prediction" })
     .click();
-  await page.getByRole("button", { name: "Lock picks & start replay" }).click();
+  await page.getByRole("button", { name: "Lock picks & start replay" }).focus();
+  await page.keyboard.press("Enter");
+  await expect(
+    page.getByRole("heading", { name: "Matchday Replay" }),
+  ).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(page.getByRole("button", { name: "Next result" })).toBeFocused();
+  await expect(
+    page.getByRole("button", { name: "Previous result" }),
+  ).toBeDisabled();
   await expect(
     page.getByRole("heading", { name: "Matchday Replay" }),
   ).toBeVisible();
   const scoreboard = page.getByRole("status");
   await expect(scoreboard).toContainText("You 0 — 1 Jules");
-  await page.getByRole("button", { name: "Reveal next result" }).click();
+  await page.getByRole("button", { name: "Next result" }).click();
   await expect(scoreboard).toContainText("You 3 — 2 Jules");
+  const controls = await page
+    .getByRole("group", { name: "Replay controls" })
+    .boundingBox();
+  const firstMatch = await page.getByRole("article").first().boundingBox();
+  expect(controls!.y + controls!.height).toBeLessThanOrEqual(firstMatch!.y);
   await expect(scoreboard).toContainText("You take the lead.");
   await page.screenshot({
     path: test.info().outputPath("replay.png"),
@@ -34,10 +48,13 @@ test("make a pick, overtake Jules, rewind and return to the scorecard", async ({
   });
   await page.getByRole("button", { name: "Previous result" }).click();
   await expect(scoreboard).toContainText("You 0 — 1 Jules");
-  await page.getByRole("button", { name: "Reveal next result" }).click();
-  await page.getByRole("button", { name: "Reveal next result" }).click();
+  await page.getByRole("button", { name: "Next result" }).click();
+  await page.getByRole("button", { name: "Next result" }).click();
   await expect(scoreboard).toContainText("You 4 — 2 Jules");
   await page.getByRole("button", { name: "Back to picks" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Your scorecard" }),
+  ).toBeFocused();
   await expect(
     page.getByLabel("South Union prediction", { exact: true }),
   ).toHaveText("1");
