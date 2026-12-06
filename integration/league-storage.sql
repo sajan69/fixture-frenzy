@@ -218,3 +218,41 @@ begin
       and home_team = 'Harbour' and away_team = 'Valley' and kickoff = kickoff_at
   ) then raise exception 'Scheduled fixture was not saved'; end if;
 end $$;
+
+\ir ../supabase/migrations/20261206190100_read_fixtures.sql
+
+do $$
+declare
+  captain uuid := gen_random_uuid();
+  guest uuid := gen_random_uuid();
+  league uuid;
+  fixture uuid;
+  token uuid;
+begin
+  insert into auth.users values (captain), (guest);
+  set local role authenticated;
+  perform set_config('request.jwt.claim.sub', captain::text, true);
+  league := public.ff_create_league('Read test', 'Captain');
+  token := public.ff_issue_invite(league);
+  fixture := public.ff_schedule_fixture(league, 'A', 'B', now() + interval '1 hour');
+  perform public.ff_save_pick(league, fixture, 0, 2);
+  if not exists (select 1 from public.ff_read_fixtures(league)
+    where fixture_id = fixture and not locked and pick_home = 0 and pick_away = 2) then
+    raise exception 'Caller pick missing';
+  end if;
+  perform set_config('request.jwt.claim.sub', guest::text, true);
+  begin
+    perform public.ff_read_fixtures(league);
+    raise exception 'Outsider read private fixtures';
+  exception when insufficient_privilege then null;
+  end;
+  perform public.ff_join_league(token, 'Guest');
+  if not exists (select 1 from public.ff_read_fixtures(league)
+    where fixture_id = fixture and pick_home is null and pick_away is null) then
+    raise exception 'Another player pick was exposed or fixture was missing';
+  end if;
+  if exists (select 1 from public.ff_read_fixtures(league, 1)) then
+    raise exception 'Offset did not advance';
+  end if;
+  reset role;
+end $$;
