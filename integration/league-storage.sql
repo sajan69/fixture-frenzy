@@ -134,3 +134,54 @@ begin
     raise exception 'League and owner membership must be created together';
   end if;
 end $$;
+
+\ir ../supabase/migrations/20261206130100_league_invites.sql
+
+do $$
+declare
+  captain uuid := gen_random_uuid();
+  guest uuid := gen_random_uuid();
+  league uuid;
+  token uuid;
+  expired uuid := gen_random_uuid();
+begin
+  insert into auth.users values (captain), (guest);
+  set local role authenticated;
+  perform set_config('request.jwt.claim.sub', captain::text, true);
+  league := public.ff_create_league('Invite test', 'Captain');
+  token := public.ff_issue_invite(league);
+  reset role;
+  insert into fixture_private.invites values (
+    sha256(uuid_send(expired)), league, clock_timestamp() - interval '1 second'
+  );
+  set local role authenticated;
+  perform set_config('request.jwt.claim.sub', guest::text, true);
+  begin
+    perform public.ff_issue_invite(league);
+    raise exception 'Non-owner issued an invite';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    perform public.ff_join_league(expired, 'Guest');
+    raise exception 'Expired invite accepted';
+  exception when invalid_parameter_value then null;
+  end;
+  begin
+    perform public.ff_join_league(token, '');
+    raise exception 'Invalid name accepted';
+  exception when check_violation then null;
+  end;
+  if public.ff_join_league(token, 'Guest') is distinct from league then
+    raise exception 'Joined the wrong league';
+  end if;
+  begin
+    perform public.ff_join_league(token, 'Guest');
+    raise exception 'Consumed invite accepted';
+  exception when invalid_parameter_value then null;
+  end;
+  reset role;
+  if not exists (select 1 from fixture_private.members
+    where league_id = league and user_id = guest and display_name = 'Guest') then
+    raise exception 'Membership was not recorded';
+  end if;
+end $$;
