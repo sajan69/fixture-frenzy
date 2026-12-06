@@ -43,3 +43,67 @@ begin
     raise exception 'Client role can access private schema';
   end if;
 end $$;
+
+create role service_role;
+create function auth.uid() returns uuid language sql stable
+as $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
+\ir ../supabase/migrations/20261206070000_save_pick.sql
+
+do $$
+declare
+  member_id uuid := gen_random_uuid();
+  outsider_id uuid := gen_random_uuid();
+  league uuid;
+  open_fixture uuid;
+  closed_fixture uuid;
+begin
+  insert into auth.users values (member_id), (outsider_id);
+  insert into fixture_private.leagues(name, owner_id)
+    values ('Kickoff checks', member_id) returning id into league;
+  insert into fixture_private.members values (league, member_id, 'Member');
+  insert into fixture_private.fixtures(league_id, home_team, away_team, kickoff)
+    values (league, 'Harbour City', 'Northbank', now() + interval '1 hour')
+    returning id into open_fixture;
+  insert into fixture_private.fixtures(league_id, home_team, away_team, kickoff)
+    values (league, 'East Vale', 'West Pier', now() - interval '1 hour')
+    returning id into closed_fixture;
+
+  set local role anon;
+  begin
+    perform public.ff_save_pick(league, open_fixture, 2, 1);
+    raise exception 'Anonymous call accepted';
+  exception when insufficient_privilege then null;
+  end;
+
+  set local role authenticated;
+  perform set_config('request.jwt.claim.sub', outsider_id::text, true);
+  begin
+    perform public.ff_save_pick(league, open_fixture, 2, 1);
+    raise exception 'Outsider call accepted';
+  exception when insufficient_privilege then null;
+  end;
+
+  perform set_config('request.jwt.claim.sub', member_id::text, true);
+  perform public.ff_save_pick(league, open_fixture, 2, 1);
+  perform public.ff_save_pick(league, open_fixture, 3, 1);
+  begin
+    perform public.ff_save_pick(league, open_fixture, null, 1);
+    raise exception 'Invalid pick accepted';
+  exception when invalid_parameter_value then null;
+  end;
+  begin
+    perform public.ff_save_pick(league, closed_fixture, 2, 1);
+    raise exception 'Late pick accepted' using errcode = 'XX000';
+  exception when raise_exception then null;
+  end;
+
+  reset role;
+  if (select count(*) from fixture_private.picks where league_id = league) <> 1
+     or not exists (
+       select 1 from fixture_private.picks
+         where league_id = league and fixture_id = open_fixture
+           and user_id = member_id and home_goals = 3 and away_goals = 1
+     ) then
+    raise exception 'Unexpected persisted picks';
+  end if;
+end $$;
