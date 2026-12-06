@@ -1,0 +1,29 @@
+name: Database
+
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  league-storage:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_PASSWORD: fixture-ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify private league constraints
+        env:
+          PGPASSWORD: fixture-ci
+        run: psql -X -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -f integration/league-storage.sql
