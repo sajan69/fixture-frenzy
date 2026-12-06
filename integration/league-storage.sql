@@ -185,3 +185,36 @@ begin
     raise exception 'Membership was not recorded';
   end if;
 end $$;
+
+\ir ../supabase/migrations/20261206190000_schedule_fixture.sql
+
+do $$
+declare
+  owner_id uuid := gen_random_uuid();
+  guest_id uuid := gen_random_uuid();
+  league uuid;
+  fixture uuid;
+  kickoff_at timestamptz := clock_timestamp() + interval '1 hour';
+begin
+  insert into auth.users values (owner_id), (guest_id);
+  set local role authenticated;
+  perform set_config('request.jwt.claim.sub', owner_id::text, true);
+  league := public.ff_create_league('Fixture test', 'Owner');
+  fixture := public.ff_schedule_fixture(league, ' Harbour ', ' Valley ', kickoff_at);
+  begin
+    perform public.ff_schedule_fixture(league, 'A', 'B', now() - interval '1 hour');
+    raise exception 'Past kickoff accepted';
+  exception when invalid_parameter_value then null;
+  end;
+  perform set_config('request.jwt.claim.sub', guest_id::text, true);
+  begin
+    perform public.ff_schedule_fixture(league, 'A', 'B', kickoff_at);
+    raise exception 'Non-owner scheduled fixture';
+  exception when insufficient_privilege then null;
+  end;
+  reset role;
+  if not exists (
+    select 1 from fixture_private.fixtures where league_id = league and id = fixture
+      and home_team = 'Harbour' and away_team = 'Valley' and kickoff = kickoff_at
+  ) then raise exception 'Scheduled fixture was not saved'; end if;
+end $$;
