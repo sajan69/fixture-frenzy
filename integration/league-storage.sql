@@ -107,3 +107,30 @@ begin
     raise exception 'Unexpected persisted picks';
   end if;
 end $$;
+
+\ir ../supabase/migrations/20261206130000_create_league.sql
+
+do $$
+declare
+  player uuid := gen_random_uuid();
+  league uuid;
+begin
+  insert into auth.users values (player);
+  set local role authenticated;
+  perform set_config('request.jwt.claim.sub', player::text, true);
+  begin
+    perform public.ff_create_league('Must roll back', '');
+    raise exception 'Empty display name accepted';
+  exception when check_violation then null;
+  end;
+  league := public.ff_create_league(' Weekend Club ', ' Captain ');
+  reset role;
+  if not exists (
+    select 1 from fixture_private.leagues l
+    join fixture_private.members m on m.league_id = l.id and m.user_id = l.owner_id
+    where l.id = league and l.owner_id = player and l.name = 'Weekend Club'
+      and m.display_name = 'Captain'
+  ) or exists (select 1 from fixture_private.leagues where name = 'Must roll back') then
+    raise exception 'League and owner membership must be created together';
+  end if;
+end $$;
