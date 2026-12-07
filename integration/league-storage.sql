@@ -256,3 +256,48 @@ begin
   end if;
   reset role;
 end $$;
+
+\ir ../supabase/migrations/20261207010000_record_result.sql
+
+do $$
+declare
+  captain uuid := gen_random_uuid();
+  guest uuid := gen_random_uuid();
+  league uuid;
+  fixture uuid;
+  future_fixture uuid;
+begin
+  insert into auth.users values (captain), (guest);
+  insert into fixture_private.leagues(name, owner_id)
+    values ('Results league', captain) returning id into league;
+  insert into fixture_private.fixtures(league_id, home_team, away_team, kickoff)
+    values (league, 'A', 'B', now() - interval '1 hour') returning id into fixture;
+  set local role authenticated;
+  perform set_config('request.jwt.claim.sub', guest::text, true);
+  begin
+    perform public.ff_record_result(league, fixture, 2, 0, 0);
+    raise exception 'Non-owner recorded result';
+  exception when insufficient_privilege then null;
+  end;
+  perform set_config('request.jwt.claim.sub', captain::text, true);
+  future_fixture := public.ff_schedule_fixture(league, 'C', 'D', now() + interval '1 hour');
+  begin
+    perform public.ff_record_result(league, future_fixture, 2, 0, 0);
+    raise exception 'Premature result accepted';
+  exception when invalid_parameter_value then null;
+  end;
+  if public.ff_record_result(league, fixture, 2, 0, 0) <> 1
+     or public.ff_record_result(league, fixture, 0, 0, 1) <> 2 then
+    raise exception 'Result revisions are incorrect';
+  end if;
+  begin
+    perform public.ff_record_result(league, fixture, 9, 9, 1);
+    raise exception 'Stale correction accepted';
+  exception when serialization_failure then null;
+  end;
+  reset role;
+  if not exists (select 1 from fixture_private.results where league_id = league
+    and fixture_id = fixture and home_goals = 0 and away_goals = 0 and revision = 2) then
+    raise exception 'Corrected score was not preserved';
+  end if;
+end $$;
