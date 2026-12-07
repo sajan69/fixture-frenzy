@@ -2,6 +2,7 @@
 
 import { createClient, type User } from "@supabase/supabase-js";
 import { useEffect, useState, type FormEvent } from "react";
+import { LeagueRoster } from "./league-roster";
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
@@ -69,6 +70,7 @@ export function LeagueDesk() {
       ) : user ? (
         <>
           <p>Signed in as {user.email ?? "a player"}.</p>
+          <LeagueRoster key={user.id} client={auth} />
           <button type="button" disabled={busy} onClick={signOut}>
             Sign out
           </button>
