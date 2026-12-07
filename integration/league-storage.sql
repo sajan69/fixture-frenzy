@@ -301,3 +301,41 @@ begin
     raise exception 'Corrected score was not preserved';
   end if;
 end $$;
+
+\ir ../supabase/migrations/20261207010100_standings.sql
+
+do $$
+declare
+  captain uuid := gen_random_uuid();
+  guest uuid := gen_random_uuid();
+  league uuid;
+  fixture uuid;
+begin
+  insert into auth.users values (captain), (guest);
+  insert into fixture_private.leagues(name, owner_id)
+    values ('Table test', captain) returning id into league;
+  insert into fixture_private.members values (league, captain, 'Captain'), (league, guest, 'Guest');
+  insert into fixture_private.fixtures(league_id, home_team, away_team, kickoff)
+    values (league, 'A', 'B', now() - interval '1 hour') returning id into fixture;
+  insert into fixture_private.picks values (league, fixture, captain, 2, 0), (league, fixture, guest, 1, 0);
+  set local role authenticated;
+  perform set_config('request.jwt.claim.sub', captain::text, true);
+  if (select count(*) from public.ff_standings(league) where points = 0 and place = 1) <> 2 then
+    raise exception 'Unscored standings are incorrect';
+  end if;
+  perform public.ff_record_result(league, fixture, 2, 0, 0);
+  if not exists (select 1 from public.ff_standings(league)
+    where player_id = captain and points = 3 and exact_picks = 1 and place = 1)
+    or not exists (select 1 from public.ff_standings(league)
+    where player_id = guest and points = 1 and exact_picks = 0 and place = 2) then
+    raise exception 'Initial standings are incorrect';
+  end if;
+  perform public.ff_record_result(league, fixture, 1, 0, 1);
+  if not exists (select 1 from public.ff_standings(league)
+    where player_id = guest and points = 3 and exact_picks = 1 and place = 1)
+    or not exists (select 1 from public.ff_standings(league)
+    where player_id = captain and points = 1 and exact_picks = 0 and place = 2) then
+    raise exception 'Corrected standings are incorrect';
+  end if;
+  reset role;
+end $$;
