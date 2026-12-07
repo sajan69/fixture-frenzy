@@ -369,3 +369,34 @@ begin
   end if;
   reset role;
 end $$;
+
+\ir ../supabase/migrations/20261207070100_fixture_results.sql
+
+do $$
+declare
+  captain uuid := gen_random_uuid();
+  league uuid;
+  fixture uuid;
+begin
+  insert into auth.users values (captain);
+  insert into fixture_private.leagues(name, owner_id)
+    values ('Score view', captain) returning id into league;
+  insert into fixture_private.members values (league, captain, 'Captain');
+  insert into fixture_private.fixtures(league_id, home_team, away_team, kickoff)
+    values (league, 'A', 'B', now() - interval '1 hour') returning id into fixture;
+  set local role authenticated;
+  perform set_config('request.jwt.claim.sub', captain::text, true);
+  if not exists (select 1 from public.ff_read_fixtures(league)
+    where fixture_id = fixture and locked and result_home is null
+      and result_away is null and result_revision = 0) then
+    raise exception 'Unrecorded result projection incorrect';
+  end if;
+  perform public.ff_record_result(league, fixture, 2, 1, 0);
+  perform public.ff_record_result(league, fixture, 0, 0, 1);
+  if not exists (select 1 from public.ff_read_fixtures(league)
+    where fixture_id = fixture and result_home = 0 and result_away = 0
+      and result_revision = 2) then
+    raise exception 'Corrected result projection incorrect';
+  end if;
+  reset role;
+end $$;
