@@ -1,0 +1,61 @@
+.league-shell {
+  max-width: 48rem;
+  min-height: 100vh;
+  margin: auto;
+  padding: clamp(1rem, 4vw, 3rem);
+}
+.league-shell header {
+  border-bottom: 3px solid #dcfc52;
+  margin: 2.5rem 0 1.25rem;
+  padding-bottom: 1rem;
+}
+.league-shell h1 {
+  font-size: clamp(2.5rem, 9vw, 5rem);
+  line-height: 0.95;
+  margin: 0.5rem 0;
+}
+.league-kicker {
+  color: #dcfc52;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.league-board {
+  border: 1px solid #698178;
+  background: #142a24;
+  margin-block: 1rem;
+  padding: clamp(1rem, 3vw, 2rem);
+}
+.league-shell form,
+.league-shell label {
+  display: grid;
+  gap: 0.5rem;
+}
+.league-shell input,
+.league-shell button {
+  font: inherit;
+  padding: 0.65rem;
+  min-height: 44px;
+  box-sizing: border-box;
+}
+.league-shell button {
+  border: 0;
+  background: #dcfc52;
+  color: #142a24;
+  font-weight: 800;
+  cursor: pointer;
+}
+.league-shell button:disabled {
+  opacity: 0.65;
+  cursor: wait;
+}
+.league-shell a {
+  color: #dcfc52;
+}
+.league-shell :focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 3px;
+}
+.league-shell header {
+  display: block;
+}

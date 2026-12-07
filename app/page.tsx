@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { pointsFor, scoreline } from "../src/scoring";
 
 import { replayFrames } from "../src/replay";
@@ -79,6 +80,7 @@ export default function Matchday() {
       <header>
         <strong>FIXTURE FRENZY</strong>
         <span>DEMO ROUND · 01</span>
+        <Link href="/league">Private leagues</Link>
       </header>
       <section className="hero">
         <p>THE WEEKEND PREDICTION CLUB</p>
