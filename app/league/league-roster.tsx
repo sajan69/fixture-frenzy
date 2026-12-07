@@ -3,6 +3,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { useEffect, useState } from "react";
 import { LeagueInvite } from "./league-invite";
+import { FixtureSchedule } from "./fixture-schedule";
 
 type League = {
   league_id: string;
@@ -59,6 +60,9 @@ export function LeagueRoster({ client }: { client: SupabaseClient }) {
             <li key={league.league_id}>
               <strong>{league.league_name}</strong> · {league.display_name}
               {league.is_owner ? " · Owner" : ""}
+              {league.is_owner && (
+                <FixtureSchedule client={client} leagueId={league.league_id} />
+              )}
               {league.is_owner && (
                 <LeagueInvite client={client} leagueId={league.league_id} />
               )}

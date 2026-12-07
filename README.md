@@ -30,7 +30,8 @@ code. The browser calls the database functions under the player's session.
 PostgreSQL checks membership and ownership; client roles cannot read or write
 the private tables directly.
 
-The clubhouse currently exposes sign-in and league membership. Fixture
-scheduling, invite issuance, score picks and results are database operations.
+League owners can generate invite codes and schedule future fixtures from the
+clubhouse. The kickoff form uses the time zone on the owner’s device. Score
+picks and results are database operations.
 The browser suite covers the demo and the clubhouse with no Supabase configured.
 Database CI runs PostgreSQL with simulated Supabase roles and identity claims.
