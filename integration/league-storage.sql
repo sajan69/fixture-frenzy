@@ -339,3 +339,33 @@ begin
   end if;
   reset role;
 end $$;
+
+\ir ../supabase/migrations/20261207070000_list_leagues.sql
+
+do $$
+declare
+  captain uuid := gen_random_uuid();
+  guest uuid := gen_random_uuid();
+  league uuid;
+  token uuid;
+begin
+  insert into auth.users values (captain), (guest);
+  set local role authenticated;
+  perform set_config('request.jwt.claim.sub', captain::text, true);
+  league := public.ff_create_league('Listed League', 'Captain');
+  token := public.ff_issue_invite(league);
+  if not exists (select 1 from public.ff_list_leagues()
+    where league_id = league and is_owner and display_name = 'Captain') then
+    raise exception 'Owner membership missing';
+  end if;
+  perform set_config('request.jwt.claim.sub', guest::text, true);
+  if exists (select 1 from public.ff_list_leagues()) then
+    raise exception 'Outsider saw private leagues';
+  end if;
+  perform public.ff_join_league(token, 'Guest');
+  if not exists (select 1 from public.ff_list_leagues()
+    where league_id = league and not is_owner and display_name = 'Guest') then
+    raise exception 'Guest membership missing';
+  end if;
+  reset role;
+end $$;
