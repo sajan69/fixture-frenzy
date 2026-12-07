@@ -3,6 +3,7 @@
 import { createClient, type User } from "@supabase/supabase-js";
 import { useEffect, useState, type FormEvent } from "react";
 import { LeagueRoster } from "./league-roster";
+import { LeagueEntry } from "./league-entry";
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
@@ -11,6 +12,7 @@ const auth = url && key ? createClient(url, key) : null;
 export function LeagueDesk() {
   const [user, setUser] = useState<User | null>(null);
   const [ready, setReady] = useState(false);
+  const [rosterVersion, setRosterVersion] = useState(0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
@@ -70,7 +72,12 @@ export function LeagueDesk() {
       ) : user ? (
         <>
           <p>Signed in as {user.email ?? "a player"}.</p>
-          <LeagueRoster key={user.id} client={auth} />
+          <LeagueRoster key={user.id + ":" + rosterVersion} client={auth} />
+          <LeagueEntry
+            key={user.id}
+            client={auth}
+            onJoined={() => setRosterVersion((version) => version + 1)}
+          />
           <button type="button" disabled={busy} onClick={signOut}>
             Sign out
           </button>
