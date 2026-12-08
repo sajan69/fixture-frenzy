@@ -31,7 +31,7 @@ PostgreSQL checks membership and ownership; client roles cannot read or write
 the private tables directly.
 
 League owners can generate invite codes and schedule future fixtures from the
-clubhouse. The kickoff form uses the time zone on the owner’s device. Score
-picks and results are database operations.
+clubhouse. The kickoff form uses the time zone on the owner’s device. Members can save picks before kickoff and view standings. Owners can record
+or correct final scores after kickoff. Refresh standings to see the latest scores.
 The browser suite covers the demo and the clubhouse with no Supabase configured.
 Database CI runs PostgreSQL with simulated Supabase roles and identity claims.

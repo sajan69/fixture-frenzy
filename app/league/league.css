@@ -59,3 +59,20 @@
 .league-shell header {
   display: block;
 }
+
+.league-rankings {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+.league-rankings caption {
+  text-align: left;
+  margin-block: 0.75rem;
+}
+.league-rankings th,
+.league-rankings td {
+  border-bottom: 1px solid #698178;
+  padding: 0.5rem 0.25rem;
+  text-align: left;
+  overflow-wrap: anywhere;
+}

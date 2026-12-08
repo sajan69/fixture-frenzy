@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { LeagueInvite } from "./league-invite";
 import { FixtureSchedule } from "./fixture-schedule";
 import { LeagueFixtures } from "./league-fixtures";
+import { LeagueStandings } from "./league-standings";
 
 type League = {
   league_id: string;
@@ -67,6 +68,7 @@ export function LeagueRoster({ client }: { client: SupabaseClient }) {
               {league.is_owner && (
                 <LeagueInvite client={client} leagueId={league.league_id} />
               )}
+              <LeagueStandings client={client} leagueId={league.league_id} />
               <details>
                 <summary>Matchday fixtures</summary>
                 <LeagueFixtures
