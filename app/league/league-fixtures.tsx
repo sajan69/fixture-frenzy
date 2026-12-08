@@ -3,6 +3,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { useEffect, useState } from "react";
 
 import { FixturePick } from "./fixture-pick";
+import { FixtureResult } from "./fixture-result";
 
 export type LeagueFixture = {
   fixture_id: string;
@@ -14,18 +15,22 @@ export type LeagueFixture = {
   pick_away: number | null;
   result_home: number | null;
   result_away: number | null;
+  result_revision: number;
 };
 
 export function LeagueFixtures({
   client,
   leagueId,
+  isOwner,
 }: {
   client: SupabaseClient;
   leagueId: string;
+  isOwner: boolean;
 }) {
   const [request, setRequest] = useState({ offset: 0, revision: 0 });
   const [rows, setRows] = useState<LeagueFixture[] | null>(null);
   const [failed, setFailed] = useState(false);
+  const [resultNotice, setResultNotice] = useState("");
 
   function load(offset: number) {
     setFailed(false);
@@ -58,6 +63,7 @@ export function LeagueFixtures({
       <button type="button" onClick={() => load(request.offset)}>
         Refresh fixtures
       </button>
+      {resultNotice && <p role="status">{resultNotice}</p>}
       {failed ? (
         <p role="alert">Could not load fixtures. Try refreshing.</p>
       ) : rows === null ? (
@@ -83,6 +89,17 @@ export function LeagueFixtures({
                 ? "No final score yet"
                 : `Final: ${fixture.result_home}–${fixture.result_away}`}
             </p>
+            {isOwner && fixture.locked && (
+              <FixtureResult
+                client={client}
+                leagueId={leagueId}
+                fixture={fixture}
+                onSaved={() => {
+                  setResultNotice("Final score saved.");
+                  load(request.offset);
+                }}
+              />
+            )}
             <FixturePick
               client={client}
               leagueId={leagueId}

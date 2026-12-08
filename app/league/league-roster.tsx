@@ -69,7 +69,11 @@ export function LeagueRoster({ client }: { client: SupabaseClient }) {
               )}
               <details>
                 <summary>Matchday fixtures</summary>
-                <LeagueFixtures client={client} leagueId={league.league_id} />
+                <LeagueFixtures
+                  client={client}
+                  leagueId={league.league_id}
+                  isOwner={league.is_owner}
+                />
               </details>
             </li>
           ))}
