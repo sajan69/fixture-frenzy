@@ -2,6 +2,8 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { useEffect, useState } from "react";
 
+import { FixturePick } from "./fixture-pick";
+
 export type LeagueFixture = {
   fixture_id: string;
   home_team: string;
@@ -81,11 +83,11 @@ export function LeagueFixtures({
                 ? "No final score yet"
                 : `Final: ${fixture.result_home}–${fixture.result_away}`}
             </p>
-            <p>
-              {fixture.pick_home === null
-                ? "No saved pick"
-                : `Your pick: ${fixture.pick_home}–${fixture.pick_away}`}
-            </p>
+            <FixturePick
+              client={client}
+              leagueId={leagueId}
+              fixture={fixture}
+            />
           </article>
         ))
       )}
