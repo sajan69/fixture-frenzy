@@ -25,3 +25,16 @@ jobs:
           path: test-results/**/*.png
           if-no-files-found: error
           retention-days: 7
+      - name: Exercise the configured clubhouse with simulated responses
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: https://fixture-frenzy-test.invalid
+          NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_synthetic_test_only
+        run: |
+          npm run build
+          npm run test:e2e -- configured-clubhouse.spec.ts
+      - uses: actions/upload-artifact@v4
+        with:
+          name: clubhouse-viewport-review
+          path: test-results/**/clubhouse.png
+          if-no-files-found: error
+          retention-days: 7
