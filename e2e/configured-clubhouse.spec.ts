@@ -124,7 +124,9 @@ test("signed-in member opens fixtures, saves a pick and reads standings with a s
   kickoffPassed = true;
   await page.getByLabel("East Vale goals").fill("1");
   await page.getByRole("button", { name: "Save pick" }).click();
-  await expect(page.getByRole("alert")).toContainText("Kickoff has passed");
+  await expect(page.getByRole("article").getByRole("alert")).toContainText(
+    "Kickoff has passed",
+  );
   await expect(page.getByText("Your pick: 0–2")).toBeVisible();
   await expect(page.getByRole("button", { name: "Save pick" })).toHaveCount(0);
   await page.getByText("League standings", { exact: true }).click();
