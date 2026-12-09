@@ -76,3 +76,50 @@
   text-align: left;
   overflow-wrap: anywhere;
 }
+
+.league-board .league-board {
+  padding: clamp(0.75rem, 2vw, 1.5rem);
+}
+
+.league-board > ul {
+  list-style: none;
+  padding: 0;
+}
+
+.league-board > ul > li + li {
+  margin-top: 1rem;
+  padding-top: 1rem;
+  border-top: 1px solid #698178;
+}
+
+.league-shell details {
+  margin-block: 0.5rem;
+  border-top: 1px solid #698178;
+}
+
+.league-shell summary {
+  min-height: 44px;
+  box-sizing: border-box;
+  padding-block: 0.65rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.league-shell details button[type="button"] {
+  border: 1px solid #698178;
+  background: transparent;
+  color: #eaf2dd;
+  margin-bottom: 0.5rem;
+}
+
+.league-shell input {
+  min-width: 0;
+}
+
+@media (max-width: 30rem) {
+  .league-board:has(> .league-board) {
+    padding: 0;
+    background: transparent;
+    border: 0;
+  }
+}
