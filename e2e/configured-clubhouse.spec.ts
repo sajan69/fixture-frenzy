@@ -30,6 +30,7 @@ test("signed-in member opens fixtures, saves a pick and reads standings with a s
     "fake",
   ].join(".");
   let saved: unknown;
+  let kickoffPassed = false;
   await page.route(origin + "/**", async (route) => {
     const path = new URL(route.request().url()).pathname;
     if (path === "/auth/v1/token")
@@ -74,6 +75,12 @@ test("signed-in member opens fixtures, saves a pick and reads standings with a s
       expect(route.request().headers().authorization).toBe(
         "Bearer " + accessToken,
       );
+      if (kickoffPassed) {
+        return route.fulfill({
+          status: 400,
+          json: { code: "P0001", message: "Predictions closed at kickoff" },
+        });
+      }
       saved = route.request().postDataJSON();
       return route.fulfill({ json: null });
     }
@@ -114,6 +121,12 @@ test("signed-in member opens fixtures, saves a pick and reads standings with a s
     p_home: 0,
     p_away: 2,
   });
+  kickoffPassed = true;
+  await page.getByLabel("East Vale goals").fill("1");
+  await page.getByRole("button", { name: "Save pick" }).click();
+  await expect(page.getByRole("alert")).toContainText("Kickoff has passed");
+  await expect(page.getByText("Your pick: 0–2")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Save pick" })).toHaveCount(0);
   await page.getByText("League standings", { exact: true }).click();
   await expect(page.getByRole("row", { name: "1 Captain 3 1" })).toBeVisible();
   expect(
