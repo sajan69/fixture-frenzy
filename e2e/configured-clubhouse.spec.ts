@@ -1,142 +1,177 @@
 import { expect, test } from "@playwright/test";
 
-test("signed-in member opens fixtures, saves a pick and reads standings with a simulated backend", async ({
-  page,
-}) => {
-  const origin = "https://fixture-frenzy-test.invalid";
-  test.skip(
-    process.env.NEXT_PUBLIC_SUPABASE_URL !== origin,
-    "Requires the simulated backend build.",
-  );
+for (const isOwner of [false, true]) {
+  test(`signed-in ${isOwner ? "owner" : "member"} plays with a simulated backend`, async ({
+    page,
+  }) => {
+    const origin = "https://fixture-frenzy-test.invalid";
+    test.skip(
+      process.env.NEXT_PUBLIC_SUPABASE_URL !== origin,
+      "Requires the simulated backend build.",
+    );
 
-  const user = {
-    id: "00000000-0000-4000-8000-000000000001",
-    email: "player@example.test",
-    aud: "authenticated",
-    role: "authenticated",
-    app_metadata: {},
-    user_metadata: {},
-  };
-  const league = "00000000-0000-4000-8000-000000000002";
-  const fixture = "00000000-0000-4000-8000-000000000003";
-  const accessToken = [
-    Buffer.from('{"alg":"HS256","typ":"JWT"}').toString("base64url"),
-    Buffer.from(
-      JSON.stringify({
-        sub: user.id,
-        exp: Math.floor(Date.now() / 1000) + 3600,
-      }),
-    ).toString("base64url"),
-    "fake",
-  ].join(".");
-  let saved: unknown;
-  let kickoffPassed = false;
-  await page.route(origin + "/**", async (route) => {
-    const path = new URL(route.request().url()).pathname;
-    if (path === "/auth/v1/token")
-      return route.fulfill({
-        json: {
-          access_token: accessToken,
-          refresh_token: "synthetic-refresh",
-          expires_in: 3600,
-          token_type: "bearer",
-          user,
-        },
-      });
-    if (path === "/rest/v1/rpc/ff_list_leagues")
-      return route.fulfill({
-        json: [
-          {
-            league_id: league,
-            league_name: "Harbour League",
-            display_name: "Captain",
-            is_owner: false,
-          },
-        ],
-      });
-    if (path === "/rest/v1/rpc/ff_read_fixtures")
-      return route.fulfill({
-        json: [
-          {
-            fixture_id: fixture,
-            home_team: "East Vale",
-            away_team: "West Pier",
-            kickoff: "2099-01-01T00:00:00Z",
-            locked: false,
-            pick_home: null,
-            pick_away: null,
-            result_home: null,
-            result_away: null,
-            result_revision: 0,
-          },
-        ],
-      });
-    if (path === "/rest/v1/rpc/ff_save_pick") {
-      expect(route.request().headers().authorization).toBe(
-        "Bearer " + accessToken,
-      );
-      if (kickoffPassed) {
+    const user = {
+      id: "00000000-0000-4000-8000-000000000001",
+      email: "player@example.test",
+      aud: "authenticated",
+      role: "authenticated",
+      app_metadata: {},
+      user_metadata: {},
+    };
+    const league = "00000000-0000-4000-8000-000000000002";
+    const fixture = "00000000-0000-4000-8000-000000000003";
+    const accessToken = [
+      Buffer.from('{"alg":"HS256","typ":"JWT"}').toString("base64url"),
+      Buffer.from(
+        JSON.stringify({
+          sub: user.id,
+          exp: Math.floor(Date.now() / 1000) + 3600,
+        }),
+      ).toString("base64url"),
+      "fake",
+    ].join(".");
+    let saved: unknown;
+    let kickoffPassed = false;
+    let invitesIssued = 0;
+    const inviteCode = "a".repeat(64);
+    await page.route(origin + "/**", async (route) => {
+      const path = new URL(route.request().url()).pathname;
+      if (path === "/auth/v1/token")
         return route.fulfill({
-          status: 400,
-          json: { code: "P0001", message: "Predictions closed at kickoff" },
-        });
-      }
-      saved = route.request().postDataJSON();
-      return route.fulfill({ json: null });
-    }
-    if (path === "/rest/v1/rpc/ff_standings")
-      return route.fulfill({
-        json: [
-          {
-            place: 1,
-            player_id: user.id,
-            display_name: "Captain",
-            points: 3,
-            exact_picks: 1,
+          json: {
+            access_token: accessToken,
+            refresh_token: "synthetic-refresh",
+            expires_in: 3600,
+            token_type: "bearer",
+            user,
           },
-        ],
+        });
+      if (path === "/rest/v1/rpc/ff_list_leagues")
+        return route.fulfill({
+          json: [
+            {
+              league_id: league,
+              league_name: "Harbour League",
+              display_name: "Captain",
+              is_owner: isOwner,
+            },
+          ],
+        });
+      if (path === "/rest/v1/rpc/ff_issue_invite") {
+        expect(isOwner).toBe(true);
+        expect(route.request().postDataJSON()).toEqual({ p_league: league });
+        invitesIssued++;
+        return route.fulfill({ json: inviteCode });
+      }
+      if (path === "/rest/v1/rpc/ff_read_fixtures")
+        return route.fulfill({
+          json: [
+            {
+              fixture_id: fixture,
+              home_team: "East Vale",
+              away_team: "West Pier",
+              kickoff: "2099-01-01T00:00:00Z",
+              locked: false,
+              pick_home: null,
+              pick_away: null,
+              result_home: null,
+              result_away: null,
+              result_revision: 0,
+            },
+          ],
+        });
+      if (path === "/rest/v1/rpc/ff_save_pick") {
+        expect(route.request().headers().authorization).toBe(
+          "Bearer " + accessToken,
+        );
+        if (kickoffPassed) {
+          return route.fulfill({
+            status: 400,
+            json: { code: "P0001", message: "Predictions closed at kickoff" },
+          });
+        }
+        saved = route.request().postDataJSON();
+        return route.fulfill({ json: null });
+      }
+      if (path === "/rest/v1/rpc/ff_standings")
+        return route.fulfill({
+          json: [
+            {
+              place: 1,
+              player_id: user.id,
+              display_name: "Captain",
+              points: 3,
+              exact_picks: 1,
+            },
+          ],
+        });
+      return route.fulfill({
+        status: 404,
+        json: { message: "Unexpected simulated endpoint" },
       });
-    return route.fulfill({
-      status: 404,
-      json: { message: "Unexpected simulated endpoint" },
+    });
+
+    await page.goto("/league");
+    await page.getByLabel("Email").fill(user.email);
+    await page.getByLabel("Password").fill("synthetic-password");
+    await page.getByRole("button", { name: "Sign in" }).click();
+    await expect(
+      page.getByText("Harbour League", { exact: true }),
+    ).toBeVisible();
+    const issueInvite = page.getByRole("button", {
+      name: "Create invite code",
+    });
+    if (isOwner) {
+      await issueInvite.click();
+      await expect(
+        page.getByText(/expires in 24 hours or after one use/),
+      ).toBeVisible();
+      await expect(
+        page.locator("input[readonly]").filter({ visible: true }),
+      ).toHaveValue(inviteCode);
+      await page.getByRole("button", { name: "Hide code" }).click();
+      await expect(issueInvite).toBeVisible();
+      expect(invitesIssued).toBe(1);
+    } else {
+      await expect(issueInvite).toHaveCount(0);
+    }
+    await page.getByText("Matchday fixtures", { exact: true }).click();
+    await expect(
+      page.getByRole("heading", { name: "East Vale vs West Pier" }),
+    ).toBeVisible();
+    await page.getByLabel("East Vale goals").fill("0");
+    await page.getByLabel("West Pier goals").fill("2");
+    await page.getByRole("button", { name: "Save pick" }).click();
+    await expect(page.getByText("Your pick: 0–2")).toBeVisible();
+    expect(saved).toEqual({
+      p_league: league,
+      p_fixture: fixture,
+      p_home: 0,
+      p_away: 2,
+    });
+    kickoffPassed = true;
+    await page.getByLabel("East Vale goals").fill("1");
+    await page.getByRole("button", { name: "Save pick" }).click();
+    await expect(page.getByRole("article").getByRole("alert")).toContainText(
+      "Kickoff has passed",
+    );
+    await expect(page.getByText("Your pick: 0–2")).toBeVisible();
+    await expect(
+      page.getByText("Picks closed", { exact: false }),
+    ).toBeVisible();
+    await expect(page.getByRole("button", { name: "Save pick" })).toHaveCount(
+      0,
+    );
+    await page.getByText("League standings", { exact: true }).click();
+    await expect(
+      page.getByRole("row", { name: "1 Captain 3 1" }),
+    ).toBeVisible();
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBeLessThanOrEqual(page.viewportSize()!.width);
+    await page.screenshot({
+      path: test.info().outputPath("clubhouse.png"),
+      fullPage: true,
     });
   });
-
-  await page.goto("/league");
-  await page.getByLabel("Email").fill(user.email);
-  await page.getByLabel("Password").fill("synthetic-password");
-  await page.getByRole("button", { name: "Sign in" }).click();
-  await expect(page.getByText("Harbour League", { exact: true })).toBeVisible();
-  await page.getByText("Matchday fixtures", { exact: true }).click();
-  await expect(
-    page.getByRole("heading", { name: "East Vale vs West Pier" }),
-  ).toBeVisible();
-  await page.getByLabel("East Vale goals").fill("0");
-  await page.getByLabel("West Pier goals").fill("2");
-  await page.getByRole("button", { name: "Save pick" }).click();
-  await expect(page.getByText("Your pick: 0–2")).toBeVisible();
-  expect(saved).toEqual({
-    p_league: league,
-    p_fixture: fixture,
-    p_home: 0,
-    p_away: 2,
-  });
-  kickoffPassed = true;
-  await page.getByLabel("East Vale goals").fill("1");
-  await page.getByRole("button", { name: "Save pick" }).click();
-  await expect(page.getByRole("article").getByRole("alert")).toContainText(
-    "Kickoff has passed",
-  );
-  await expect(page.getByText("Your pick: 0–2")).toBeVisible();
-  await expect(page.getByText("Picks closed", { exact: false })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Save pick" })).toHaveCount(0);
-  await page.getByText("League standings", { exact: true }).click();
-  await expect(page.getByRole("row", { name: "1 Captain 3 1" })).toBeVisible();
-  expect(
-    await page.evaluate(() => document.documentElement.scrollWidth),
-  ).toBeLessThanOrEqual(page.viewportSize()!.width);
-  await page.screenshot({
-    path: test.info().outputPath("clubhouse.png"),
-    fullPage: true,
-  });
-});
+}
