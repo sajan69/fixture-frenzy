@@ -7,20 +7,21 @@ export function FixturePick({
   client,
   leagueId,
   fixture,
+  onClosed,
 }: {
   client: SupabaseClient;
   leagueId: string;
   fixture: LeagueFixture;
+  onClosed: () => void;
 }) {
   const [busy, setBusy] = useState(false);
-  const [closed, setClosed] = useState(false);
   const [notice, setNotice] = useState<{ text: string; error: boolean } | null>(
     null,
   );
   const [saved, setSaved] = useState([fixture.pick_home, fixture.pick_away]);
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (busy || closed) return;
+    if (busy || fixture.locked) return;
     const values = new FormData(event.currentTarget);
     const home = Number(values.get("home"));
     const away = Number(values.get("away"));
@@ -34,7 +35,7 @@ export function FixturePick({
         p_away: away,
       });
       if (error?.code === "P0001") {
-        setClosed(true);
+        onClosed();
         setNotice({
           text: "Kickoff has passed. Your change was not saved.",
           error: true,
@@ -64,7 +65,7 @@ export function FixturePick({
           ? "No saved pick"
           : `Your pick: ${saved[0]}–${saved[1]}`}
       </p>
-      {!fixture.locked && !closed && (
+      {!fixture.locked && (
         <form onSubmit={save}>
           <label>
             {fixture.home_team} goals{" "}

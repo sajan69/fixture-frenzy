@@ -104,6 +104,16 @@ export function LeagueFixtures({
               client={client}
               leagueId={leagueId}
               fixture={fixture}
+              onClosed={() =>
+                setRows(
+                  (current) =>
+                    current?.map((row) =>
+                      row.fixture_id === fixture.fixture_id
+                        ? { ...row, locked: true }
+                        : row,
+                    ) ?? null,
+                )
+              }
             />
           </article>
         ))

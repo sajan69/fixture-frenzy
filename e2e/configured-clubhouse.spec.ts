@@ -128,6 +128,7 @@ test("signed-in member opens fixtures, saves a pick and reads standings with a s
     "Kickoff has passed",
   );
   await expect(page.getByText("Your pick: 0–2")).toBeVisible();
+  await expect(page.getByText("Picks closed", { exact: false })).toBeVisible();
   await expect(page.getByRole("button", { name: "Save pick" })).toHaveCount(0);
   await page.getByText("League standings", { exact: true }).click();
   await expect(page.getByRole("row", { name: "1 Captain 3 1" })).toBeVisible();
