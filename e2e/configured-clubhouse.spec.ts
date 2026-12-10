@@ -36,7 +36,9 @@ for (const isOwner of [false, true]) {
     let result: [number, number] | null = null;
     let revision = 0;
     let resultWrites = 0;
-    const inviteCode = "a".repeat(64);
+    const inviteCode = "10000000-0000-4000-8000-000000000001";
+    const expiredCode = "10000000-0000-4000-8000-000000000002";
+    let joined = isOwner;
     await page.route(origin + "/**", async (route) => {
       const path = new URL(route.request().url()).pathname;
       if (path === "/auth/v1/token")
@@ -49,6 +51,18 @@ for (const isOwner of [false, true]) {
             user,
           },
         });
+      if (path === "/rest/v1/rpc/ff_join_league") {
+        const body = route.request().postDataJSON();
+        expect(isOwner).toBe(false);
+        expect(body.p_display_name).toBe("Captain");
+        if (body.p_token === expiredCode)
+          return route.fulfill({ status: 400, json: { code: "22023" } });
+        expect(body.p_token).toBe(inviteCode);
+        joined = true;
+        return route.fulfill({ json: league });
+      }
+      if (path === "/rest/v1/rpc/ff_list_leagues" && !joined)
+        return route.fulfill({ json: [] });
       if (path === "/rest/v1/rpc/ff_list_leagues")
         return route.fulfill({
           json: [
@@ -138,6 +152,27 @@ for (const isOwner of [false, true]) {
     await page.getByLabel("Email").fill(user.email);
     await page.getByLabel("Password").fill("synthetic-password");
     await page.getByRole("button", { name: "Sign in" }).click();
+    if (!isOwner) {
+      await expect(page.getByText("You have no leagues yet.")).toBeVisible();
+      const player = page.getByLabel("Your player name");
+      const code = page.getByLabel("Invite code", { exact: true });
+      const join = page.getByRole("button", {
+        name: "Join league",
+        exact: true,
+      });
+      await player.fill(" Captain ");
+      await code.fill(expiredCode);
+      await join.click();
+      await expect(
+        page.getByText(/ask the league owner for a fresh one/),
+      ).toBeVisible();
+      await expect(player).toHaveValue(" Captain ");
+      await expect(page.getByText("You have no leagues yet.")).toBeVisible();
+      await code.fill(inviteCode);
+      await join.click();
+      await expect(page.getByText("You joined the league.")).toBeVisible();
+      await expect(code).toHaveValue("");
+    }
     await expect(
       page.getByText("Harbour League", { exact: true }),
     ).toBeVisible();
