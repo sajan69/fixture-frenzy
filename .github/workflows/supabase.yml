@@ -1,0 +1,27 @@
+name: Supabase smoke
+
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  local-stack:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 3.6.0
+      - name: Verify Auth and league RPCs
+        shell: bash
+        run: |
+          supabase init
+          supabase start >/dev/null
+          supabase status -o json | node integration/supabase-smoke.ts
