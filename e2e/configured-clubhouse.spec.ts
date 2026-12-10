@@ -33,6 +33,9 @@ for (const isOwner of [false, true]) {
     let saved: unknown;
     let kickoffPassed = false;
     let invitesIssued = 0;
+    let result: [number, number] | null = null;
+    let revision = 0;
+    let resultWrites = 0;
     const inviteCode = "a".repeat(64);
     await page.route(origin + "/**", async (route) => {
       const path = new URL(route.request().url()).pathname;
@@ -71,12 +74,12 @@ for (const isOwner of [false, true]) {
               home_team: "East Vale",
               away_team: "West Pier",
               kickoff: "2099-01-01T00:00:00Z",
-              locked: false,
-              pick_home: null,
-              pick_away: null,
-              result_home: null,
-              result_away: null,
-              result_revision: 0,
+              locked: kickoffPassed,
+              pick_home: kickoffPassed ? 0 : null,
+              pick_away: kickoffPassed ? 2 : null,
+              result_home: result?.[0] ?? null,
+              result_away: result?.[1] ?? null,
+              result_revision: revision,
             },
           ],
         });
@@ -92,6 +95,26 @@ for (const isOwner of [false, true]) {
         }
         saved = route.request().postDataJSON();
         return route.fulfill({ json: null });
+      }
+      if (path === "/rest/v1/rpc/ff_record_result") {
+        expect(isOwner).toBe(true);
+        const body = route.request().postDataJSON();
+        expect(body).toEqual({
+          p_league: league,
+          p_fixture: fixture,
+          p_home: 0,
+          p_away: 0,
+          p_expected: revision,
+        });
+        resultWrites++;
+        if (revision === 0) {
+          result = [1, 1];
+          revision = 1;
+          return route.fulfill({ status: 409, json: { code: "40001" } });
+        }
+        result = [0, 0];
+        revision++;
+        return route.fulfill({ json: revision });
       }
       if (path === "/rest/v1/rpc/ff_standings")
         return route.fulfill({
@@ -162,6 +185,30 @@ for (const isOwner of [false, true]) {
     await expect(page.getByRole("button", { name: "Save pick" })).toHaveCount(
       0,
     );
+    if (isOwner) {
+      const card = page.getByRole("article");
+      await card.getByText("Record final score", { exact: true }).click();
+      const home = card.getByLabel("East Vale final goals");
+      const away = card.getByLabel("West Pier final goals");
+      const submit = card.getByRole("button", { name: "Save result" });
+      await home.fill("0");
+      await away.fill("0");
+      await submit.click();
+      await expect(
+        card.getByText(/result changed in another session/),
+      ).toBeVisible();
+      await expect(home).toHaveValue("0");
+      await expect(submit).toBeDisabled();
+      await page.getByRole("button", { name: "Refresh fixtures" }).click();
+      await expect(card.getByText("Final: 1–1")).toBeVisible();
+      await card.getByText("Correct final score", { exact: true }).click();
+      await expect(home).toHaveValue("1");
+      await home.fill("0");
+      await away.fill("0");
+      await submit.click();
+      await expect(card.getByText("Final: 0–0")).toBeVisible();
+      expect(resultWrites).toBe(2);
+    }
     await page.getByText("League standings", { exact: true }).click();
     await expect(
       page.getByRole("row", { name: "1 Captain 3 1" }),
