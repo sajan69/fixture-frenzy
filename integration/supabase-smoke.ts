@@ -30,6 +30,7 @@ async function player() {
 
 const owner = await player();
 const member = await player();
+const outsider = await player();
 const league = await owner.rpc("ff_create_league", {
   p_name: "Harbour League",
   p_display_name: "Owner",
@@ -49,6 +50,18 @@ const joined = await member.rpc("ff_join_league", {
 });
 assert.ok(!joined.error, "Invite redemption failed");
 assert.equal(joined.data, league.data);
+const replayed = await outsider.rpc("ff_join_league", {
+  p_token: invite.data,
+  p_display_name: "Outsider",
+});
+assert.equal(
+  replayed.error?.code,
+  "22023",
+  "A redeemed invite must be refused",
+);
+const outsideRoster = await outsider.rpc("ff_list_leagues");
+assert.ok(!outsideRoster.error, "Could not read outsider roster");
+assert.deepEqual(outsideRoster.data, []);
 const fixture = await owner.rpc("ff_schedule_fixture", {
   p_league: league.data,
   p_home: "East Vale",
@@ -75,4 +88,18 @@ assert.deepEqual(
   rows.data.map((row) => [row.fixture_id, row.pick_home, row.pick_away]),
   [[fixture.data, 0, 2]],
 );
+const ownerRows = await owner.rpc("ff_read_fixtures", {
+  p_league: league.data,
+  p_offset: 0,
+});
+assert.ok(!ownerRows.error && Array.isArray(ownerRows.data));
+assert.deepEqual(
+  ownerRows.data.map((row) => [row.fixture_id, row.pick_home, row.pick_away]),
+  [[fixture.data, null, null]],
+);
+const denied = await outsider.rpc("ff_read_fixtures", {
+  p_league: league.data,
+  p_offset: 0,
+});
+assert.equal(denied.error?.code, "42501", "A nonmember must not read fixtures");
 console.log("Local Supabase Auth and league RPC smoke passed.");
