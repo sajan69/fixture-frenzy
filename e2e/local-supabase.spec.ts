@@ -61,8 +61,10 @@ test("players schedule a fixture and keep their picks private through Supabase",
     .click();
   await expect(page.getByText("Fixture scheduled.")).toBeVisible();
 
-  async function openFixture(tab: Page) {
+  async function openFixture(tab: Page, refresh = false) {
     await tab.getByText("Matchday fixtures", { exact: true }).click();
+    if (refresh)
+      await tab.getByRole("button", { name: "Refresh fixtures" }).click();
     await expect(
       tab.getByRole("heading", { name: "East Vale vs West Pier" }),
     ).toBeVisible();
@@ -88,7 +90,7 @@ test("players schedule a fixture and keep their picks private through Supabase",
     await member.getByLabel("West Pier goals").fill("2");
     await member.getByRole("button", { name: "Save pick" }).click();
     await expect(member.getByText("Your pick: 0–2")).toBeVisible();
-    await openFixture(page);
+    await openFixture(page, true);
     await expect(page.getByLabel("East Vale goals")).toHaveValue("");
     await expect(page.getByLabel("West Pier goals")).toHaveValue("");
     await member.getByText("League standings", { exact: true }).click();
