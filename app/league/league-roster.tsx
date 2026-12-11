@@ -69,18 +69,38 @@ export function LeagueRoster({ client }: { client: SupabaseClient }) {
                 <LeagueInvite client={client} leagueId={league.league_id} />
               )}
               <LeagueStandings client={client} leagueId={league.league_id} />
-              <details>
-                <summary>Matchday fixtures</summary>
-                <LeagueFixtures
-                  client={client}
-                  leagueId={league.league_id}
-                  isOwner={league.is_owner}
-                />
-              </details>
+              <FixturePanel client={client} league={league} />
             </li>
           ))}
         </ul>
       )}
     </section>
+  );
+}
+
+function FixturePanel({
+  client,
+  league,
+}: {
+  client: SupabaseClient;
+  league: League;
+}) {
+  const [opened, setOpened] = useState(false);
+
+  return (
+    <details
+      onToggle={(event) => {
+        if (event.currentTarget.open) setOpened(true);
+      }}
+    >
+      <summary>Matchday fixtures</summary>
+      {opened && (
+        <LeagueFixtures
+          client={client}
+          leagueId={league.league_id}
+          isOwner={league.is_owner}
+        />
+      )}
+    </details>
   );
 }
