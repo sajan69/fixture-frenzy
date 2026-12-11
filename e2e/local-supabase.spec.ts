@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { expect, test, type Page } from "@playwright/test";
 import { createClient } from "@supabase/supabase-js";
 
-test("two players create and join a league through Supabase", async ({
+test("players schedule a fixture and keep their picks private through Supabase", async ({
   page,
   browser,
 }) => {
@@ -46,6 +46,28 @@ test("two players create and join a league through Supabase", async ({
   await expect(invite).toHaveValue(/^[0-9a-f-]{36}$/);
   const code = await invite.inputValue();
 
+  await page.getByText("Schedule a fixture", { exact: true }).click();
+  await page.getByLabel("Home team").fill("East Vale");
+  await page.getByLabel("Away team").fill("West Pier");
+  const kickoff = await page.evaluate(() => {
+    const date = new Date(Date.now() + 60 * 60 * 1000);
+    return new Date(date.getTime() - date.getTimezoneOffset() * 60_000)
+      .toISOString()
+      .slice(0, 16);
+  });
+  await page.getByLabel("Kickoff (your device time)").fill(kickoff);
+  await page
+    .getByRole("button", { name: "Schedule fixture", exact: true })
+    .click();
+  await expect(page.getByText("Fixture scheduled.")).toBeVisible();
+
+  async function openFixture(tab: Page) {
+    await tab.getByText("Matchday fixtures", { exact: true }).click();
+    await expect(
+      tab.getByRole("heading", { name: "East Vale vs West Pier" }),
+    ).toBeVisible();
+  }
+
   const viewer = await browser.newContext({ viewport: page.viewportSize() });
   try {
     const member = await viewer.newPage();
@@ -61,6 +83,14 @@ test("two players create and join a league through Supabase", async ({
     await expect(
       member.getByRole("button", { name: "Create invite code" }),
     ).toHaveCount(0);
+    await openFixture(member);
+    await member.getByLabel("East Vale goals").fill("0");
+    await member.getByLabel("West Pier goals").fill("2");
+    await member.getByRole("button", { name: "Save pick" }).click();
+    await expect(member.getByText("Your pick: 0–2")).toBeVisible();
+    await openFixture(page);
+    await expect(page.getByLabel("East Vale goals")).toHaveValue("");
+    await expect(page.getByLabel("West Pier goals")).toHaveValue("");
     await member.getByText("League standings", { exact: true }).click();
     await expect(
       member.getByRole("row").filter({ hasText: "Captain" }),
@@ -72,6 +102,8 @@ test("two players create and join a league through Supabase", async ({
     await expect(
       member.getByText("Harbour League", { exact: true }),
     ).toBeVisible();
+    await openFixture(member);
+    await expect(member.getByText("Your pick: 0–2")).toBeVisible();
   } finally {
     await viewer.close();
   }
