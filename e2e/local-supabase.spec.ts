@@ -71,7 +71,10 @@ test("players schedule, predict and score a private fixture through Supabase", a
     throw new Error("Expected a fixture UUID");
 
   async function openFixture(tab: Page) {
-    await tab.getByText("Matchday fixtures", { exact: true }).click();
+    const summary = tab.getByText("Matchday fixtures", { exact: true });
+    await summary.focus();
+    await expect(summary).toBeFocused();
+    await tab.keyboard.press("Enter");
     await expect(
       tab.getByRole("heading", { name: "East Vale vs West Pier" }),
     ).toBeVisible();
@@ -99,7 +102,12 @@ test("players schedule, predict and score a private fixture through Supabase", a
     await openFixture(member);
     await member.getByLabel("East Vale goals").fill("0");
     await member.getByLabel("West Pier goals").fill("2");
-    await member.getByRole("button", { name: "Save pick" }).click();
+    await member.keyboard.press("Tab");
+    const savePick = member.getByRole("button", { name: "Save pick" });
+    await expect(savePick).toBeFocused();
+    await expect(savePick).toHaveCSS("outline-style", "solid");
+    await expect(savePick).toHaveCSS("outline-width", "3px");
+    await member.keyboard.press("Enter");
     await expect(member.getByText("Your pick: 0–2")).toBeVisible();
     await openFixture(page);
     await expect(page.getByLabel("East Vale goals")).toHaveValue("");
@@ -178,6 +186,11 @@ test("players schedule, predict and score a private fixture through Supabase", a
     await expect(striker.getByRole("cell")).toHaveText(["1", "1", "0"]);
     await member.getByRole("button", { name: "Refresh fixtures" }).click();
     await expect(member.getByText("Final: 0–1")).toBeVisible();
+    expect(
+      await member.evaluate(
+        () => document.documentElement.scrollWidth <= window.innerWidth,
+      ),
+    ).toBe(true);
     await member.locator('section[aria-labelledby="roster-title"]').screenshot({
       path: testInfo.outputPath("corrected-standings.png"),
       animations: "disabled",
