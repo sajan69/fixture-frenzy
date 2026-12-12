@@ -6,7 +6,7 @@ import { createClient } from "@supabase/supabase-js";
 test("players schedule, predict and score a private fixture through Supabase", async ({
   page,
   browser,
-}) => {
+}, testInfo) => {
   test.skip(
     process.env.FF_LOCAL_SUPABASE !== "1",
     "Requires the disposable Supabase stack.",
@@ -81,6 +81,10 @@ test("players schedule, predict and score a private fixture through Supabase", a
   try {
     const member = await viewer.newPage();
     await signIn(member);
+    await member.locator('section[aria-labelledby="entry-title"]').screenshot({
+      path: testInfo.outputPath("join.png"),
+      animations: "disabled",
+    });
     await member.getByLabel("Your player name").fill("Striker");
     await member.getByLabel("Invite code").fill(code);
     await member
@@ -113,6 +117,11 @@ test("players schedule, predict and score a private fixture through Supabase", a
     ).toBeVisible();
     await openFixture(member);
     await expect(member.getByText("Your pick: 0–2")).toBeVisible();
+
+    await member.locator('section[aria-labelledby="roster-title"]').screenshot({
+      path: testInfo.outputPath("saved-pick.png"),
+      animations: "disabled",
+    });
 
     // Move only this disposable fixture across kickoff; scoring still goes through the UI.
     const db = new URL(process.env.FF_LOCAL_DB_URL ?? "");
@@ -167,6 +176,12 @@ test("players schedule, predict and score a private fixture through Supabase", a
     await recordScore("Correct final score", "1");
     await member.getByRole("button", { name: "Refresh standings" }).click();
     await expect(striker.getByRole("cell")).toHaveText(["1", "1", "0"]);
+    await member.getByRole("button", { name: "Refresh fixtures" }).click();
+    await expect(member.getByText("Final: 0–1")).toBeVisible();
+    await member.locator('section[aria-labelledby="roster-title"]').screenshot({
+      path: testInfo.outputPath("corrected-standings.png"),
+      animations: "disabled",
+    });
   } finally {
     await viewer.close();
   }

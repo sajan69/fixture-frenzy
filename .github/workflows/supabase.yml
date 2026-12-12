@@ -37,3 +37,9 @@ jobs:
           FF_LOCAL_ADMIN_KEY="$(jq -er '.SECRET_KEY // .SERVICE_ROLE_KEY' <<< "$status")"
           FF_LOCAL_DB_URL="$(jq -er '.DB_URL' <<< "$status")"
           FF_LOCAL_SUPABASE=1 FF_LOCAL_ADMIN_KEY="$FF_LOCAL_ADMIN_KEY" FF_LOCAL_DB_URL="$FF_LOCAL_DB_URL" npm run test:e2e -- local-supabase.spec.ts
+      - uses: actions/upload-artifact@v4
+        with:
+          name: clubhouse-review
+          path: test-results/**/*.png
+          if-no-files-found: error
+          retention-days: 7
