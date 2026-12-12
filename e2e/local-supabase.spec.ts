@@ -1,8 +1,9 @@
+import { execFileSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { expect, test, type Page } from "@playwright/test";
 import { createClient } from "@supabase/supabase-js";
 
-test("players schedule a fixture and keep their picks private through Supabase", async ({
+test("players schedule, predict and score a private fixture through Supabase", async ({
   page,
   browser,
 }) => {
@@ -56,10 +57,18 @@ test("players schedule a fixture and keep their picks private through Supabase",
       .slice(0, 16);
   });
   await page.getByLabel("Kickoff (your device time)").fill(kickoff);
+  const scheduled = page.waitForResponse(
+    (response) =>
+      new URL(response.url()).pathname === "/rest/v1/rpc/ff_schedule_fixture",
+  );
   await page
     .getByRole("button", { name: "Schedule fixture", exact: true })
     .click();
   await expect(page.getByText("Fixture scheduled.")).toBeVisible();
+
+  const fixtureId: unknown = await (await scheduled).json();
+  if (typeof fixtureId !== "string" || !/^[a-f0-9-]{36}$/.test(fixtureId))
+    throw new Error("Expected a fixture UUID");
 
   async function openFixture(tab: Page) {
     await tab.getByText("Matchday fixtures", { exact: true }).click();
@@ -104,6 +113,60 @@ test("players schedule a fixture and keep their picks private through Supabase",
     ).toBeVisible();
     await openFixture(member);
     await expect(member.getByText("Your pick: 0–2")).toBeVisible();
+
+    // Move only this disposable fixture across kickoff; scoring still goes through the UI.
+    const db = new URL(process.env.FF_LOCAL_DB_URL ?? "");
+    expect([db.hostname, db.port, db.pathname]).toEqual([
+      "127.0.0.1",
+      "54322",
+      "/postgres",
+    ]);
+    const updated = execFileSync(
+      "psql",
+      [
+        "-XAtq",
+        "-v",
+        "ON_ERROR_STOP=1",
+        "-h",
+        db.hostname,
+        "-p",
+        db.port,
+        "-U",
+        decodeURIComponent(db.username),
+        "-d",
+        "postgres",
+        "-c",
+        `update fixture_private.fixtures set kickoff = now() - interval '1 minute' where id = '${fixtureId}' returning id`,
+      ],
+      {
+        encoding: "utf8",
+        timeout: 5000,
+        env: {
+          ...process.env,
+          PGPASSWORD: decodeURIComponent(db.password),
+        },
+      },
+    ).trim();
+    expect(updated).toBe(fixtureId);
+    await page.getByRole("button", { name: "Refresh fixtures" }).click();
+    await expect(page.getByText(/Picks closed/)).toBeVisible();
+
+    async function recordScore(control: string, away: string) {
+      await page.getByText(control, { exact: true }).click();
+      await page.getByLabel("East Vale final goals").fill("0");
+      await page.getByLabel("West Pier final goals").fill(away);
+      await page.getByRole("button", { name: "Save result" }).click();
+      await expect(page.getByText(`Final: 0–${away}`)).toBeVisible();
+    }
+
+    await member.getByText("League standings", { exact: true }).click();
+    const striker = member.getByRole("row", { name: /Striker/ });
+    await recordScore("Record final score", "2");
+    await member.getByRole("button", { name: "Refresh standings" }).click();
+    await expect(striker.getByRole("cell")).toHaveText(["1", "3", "1"]);
+    await recordScore("Correct final score", "1");
+    await member.getByRole("button", { name: "Refresh standings" }).click();
+    await expect(striker.getByRole("cell")).toHaveText(["1", "1", "0"]);
   } finally {
     await viewer.close();
   }
