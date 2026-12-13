@@ -63,3 +63,26 @@ test("make a pick, overtake Jules, rewind and return to the scorecard", async ({
   ).toBeLessThanOrEqual(page.viewportSize()!.width);
   expect(errors).toEqual([]);
 });
+
+test("replay remains manually controlled with reduced motion", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  expect(
+    await page.evaluate(
+      () => matchMedia("(prefers-reduced-motion: reduce)").matches,
+    ),
+  ).toBe(true);
+  await page
+    .getByRole("button", { name: "Increase South Union prediction" })
+    .click();
+  await page.getByRole("button", { name: "Lock picks & start replay" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Matchday Replay" }),
+  ).toBeFocused();
+  await expect(page.getByRole("status")).toContainText("You 0 — 1 Jules");
+  await page.getByRole("button", { name: "Next result" }).click();
+  await expect(page.getByRole("status")).toContainText("You 3 — 2 Jules");
+  expect(await page.evaluate(() => document.getAnimations().length)).toBe(0);
+});
