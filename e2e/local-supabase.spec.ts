@@ -96,7 +96,9 @@ test("players schedule, predict and score a private fixture through Supabase", a
     const inviteField = member.getByLabel("Invite code");
     await inviteField.fill(randomUUID());
     await join.click();
-    const joinError = member.getByRole("alert");
+    const joinError = member
+      .locator('section[aria-labelledby="entry-title"]')
+      .getByRole("alert");
     await expect(joinError).toHaveText(
       "Could not join. Check the invite code or ask the league owner for a fresh one.",
     );
