@@ -89,10 +89,22 @@ test("players schedule, predict and score a private fixture through Supabase", a
       animations: "disabled",
     });
     await member.getByLabel("Your player name").fill("Striker");
-    await member.getByLabel("Invite code").fill(code);
-    await member
-      .getByRole("button", { name: "Join league", exact: true })
-      .click();
+    const join = member.getByRole("button", {
+      name: "Join league",
+      exact: true,
+    });
+    const inviteField = member.getByLabel("Invite code");
+    await inviteField.fill(randomUUID());
+    await join.click();
+    const joinError = member.getByRole("alert");
+    await expect(joinError).toHaveText(
+      "Could not join. Check the invite code or ask the league owner for a fresh one.",
+    );
+    await expect(member.getByText("You have no leagues yet.")).toBeVisible();
+    await expect(member.getByLabel("Your player name")).toHaveValue("Striker");
+    await inviteField.fill(code);
+    await join.click();
+    await expect(joinError).toHaveCount(0);
     await expect(
       member.getByText("Harbour League", { exact: true }),
     ).toBeVisible();
