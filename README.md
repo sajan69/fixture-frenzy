@@ -34,6 +34,40 @@ League owners can generate invite codes and schedule future fixtures from the
 clubhouse. The kickoff form uses the time zone on the owner’s device. Members can save picks before kickoff and view standings. Owners can record
 or correct final scores after kickoff. Refresh standings to see the latest scores.
 
+### Run the clubhouse locally
+
+Start Docker and install the [Supabase CLI](https://supabase.com/docs/guides/local-development).
+CI uses CLI 3.6.0. From the repository root, run:
+
+```sh
+npm ci
+supabase init
+supabase start
+```
+
+Run `supabase init` only if `supabase/config.toml` does not exist. The local stack
+applies the migrations on first start. Copy the local API URL and publishable
+key shown by `supabase status` into the two variables above, using
+`.env.local`. In the local Studio URL printed by the CLI, create two confirmed
+email/password users under **Authentication → Users**. Run `npm run dev`, open
+`/league`, and use two browser profiles to sign in separately. Create a league
+in one profile and redeem its invite in the other. Use `supabase stop` when done.
+
+### Host a personal demo
+
+Import the repository into Vercel using the Next.js preset and select Node.js
+24.x. The public demo needs no Supabase project. For a hosted clubhouse, use a
+separate Supabase project, [link it and apply the migrations](https://supabase.com/docs/guides/deployment/database-migrations),
+and provision confirmed accounts before sharing the clubhouse URL. This app
+has no public registration form. Set the two public variables in the intended
+Vercel environment and redeploy whenever they change.
+
+Use [Vercel Hobby](https://vercel.com/docs/plans/hobby) only for personal,
+non-commercial use. [Supabase Free](https://supabase.com/pricing) has a 500 MB
+database limit and pauses inactive projects after one week. Local CI verifies
+the configured app against a disposable stack; it does not verify a hosted
+installation.
+
 ## Verification
 
 - `npm test` checks scoring and replay, including 1,296 score pairs.
